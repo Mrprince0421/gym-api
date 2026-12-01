@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Painel do Aluno</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
+    button { padding: 10px 16px; margin: 6px 0; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h2>Área do Aluno (<span id="userName"></span>)</h2>
+  <button onclick="logout()">Sair</button>
+
+  <h3>Registrar Presença</h3>
+  <button onclick="doCheckin()">Fazer Check-in Agora</button>
+
+  <h3>Meus Treinos</h3>
+  <ul id="myWorkouts"></ul>
+
+  <h3>Histórico de Check-ins</h3>
+  <ul id="myCheckins"></ul>
+
+  <script src="app.js"></script>
+  <script>
+    checkAccess("member");
+
+    async function loadData() {
+      const workouts = await apiFetch("/workouts/my");
+      document.getElementById("myWorkouts").innerHTML = workouts.length
+        ? workouts.map(w => `<li><strong>${w.title}</strong>: ${w.exercises}</li>`).join("")
+        : "<li>Nenhum treino cadastrado ainda.</li>";
+
+      const checkins = await apiFetch("/checkins/my");
+      document.getElementById("myCheckins").innerHTML = checkins
+        .map(c => `<li>Check-in em: ${new Date(c.timestamp).toLocaleString("pt-BR")}</li>`)
+        .join("");
+    }
+
+    async function doCheckin() {
+      try {
+        await apiFetch("/checkins/", { method: "POST" });
+        alert("Check-in registrado com sucesso!");
+        loadData();
+      } catch (err) { alert(err.message); }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>

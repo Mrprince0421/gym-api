@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Painel Treinador</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
+    input, select, textarea, button { width: 100%; padding: 8px; margin: 6px 0; box-sizing: border-box; }
+  </style>
+</head>
+<body>
+  <h2>Painel do Treinador (<span id="userName"></span>)</h2>
+  <button onclick="logout()" style="width:auto;">Sair</button>
+
+  <h3>Cadastrar Treino para Aluno</h3>
+  <form id="workoutForm">
+    <select id="memberSelect" required></select>
+    <input type="text" id="title" placeholder="Título (ex.: Treino A - Peito e Tríceps)" required />
+    <textarea id="exercises" rows="4" placeholder="Descrição dos exercícios..." required></textarea>
+    <button type="submit">Salvar Treino</button>
+  </form>
+
+  <h3>Treinos Cadastrados</h3>
+  <ul id="workoutList"></ul>
+
+  <script src="app.js"></script>
+  <script>
+    checkAccess("trainer");
+
+    async function init() {
+      const members = await apiFetch("/users/?role=member");
+      document.getElementById("memberSelect").innerHTML = members
+        .map(m => `<option value="${m.id}">${m.name} (${m.email})</option>`)
+        .join("");
+
+      const workouts = await apiFetch("/workouts/");
+      document.getElementById("workoutList").innerHTML = workouts
+        .map(w => `<li><strong>[Aluno #${w.member_id}] ${w.title}</strong>: ${w.exercises}</li>`)
+        .join("");
+    }
+
+    document.getElementById("workoutForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await apiFetch("/workouts/", {
+          method: "POST",
+          body: JSON.stringify({
+            member_id: Number(document.getElementById("memberSelect").value),
+            title: document.getElementById("title").value,
+            exercises: document.getElementById("exercises").value
+          })
+        });
+        alert("Treino cadastrado!");
+        e.target.reset();
+        init();
+      } catch (err) { alert(err.message); }
+    };
+
+    init();
+  </script>
+</body>
+</html>
